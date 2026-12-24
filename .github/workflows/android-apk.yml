@@ -79,8 +79,8 @@ jobs:
                   applicationId 'com.monirsassociates.personalbank'
                   minSdk 23
                   targetSdk 34
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 3
+                  versionName '1.2'
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
@@ -211,24 +211,6 @@ jobs:
                   root.setOrientation(LinearLayout.VERTICAL);
                   root.setBackgroundColor(Color.parseColor("#F7FAF9"));
 
-                  LinearLayout toolbar = new LinearLayout(this);
-                  toolbar.setPadding(dp(12), dp(2), dp(6), dp(2));
-                  toolbar.setGravity(Gravity.CENTER_VERTICAL);
-                  toolbar.setBackgroundColor(Color.WHITE);
-                  TextView brand = new TextView(this);
-                  brand.setText("Monir's Associates");
-                  brand.setTextColor(Color.parseColor("#17332A"));
-                  brand.setTextSize(15);
-                  brand.setTypeface(null, android.graphics.Typeface.BOLD);
-                  toolbar.addView(brand, new LinearLayout.LayoutParams(0, dp(46), 1f));
-                  brand.setGravity(Gravity.CENTER_VERTICAL);
-                  toolbar.addView(button("রিফ্রেশ", v -> {
-                      errorPanel.setVisibility(View.GONE);
-                      web.reload();
-                  }));
-                  toolbar.addView(button("ব্রাউজার", v -> browser(Uri.parse(HOME))));
-                  root.addView(toolbar);
-
                   progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
                   progress.setMax(100);
                   root.addView(progress, new LinearLayout.LayoutParams(-1, dp(3)));
@@ -305,9 +287,20 @@ jobs:
                           fileCallback = callback;
                           try {
                               Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                              picker.setType("*/*");
+                              boolean wantsImage = false;
+                              String[] types = params.getAcceptTypes();
+                              if (types != null) {
+                                  for (String type : types) {
+                                      if (type != null && type.toLowerCase(java.util.Locale.ROOT).contains("image/")) wantsImage = true;
+                                  }
+                              }
                               picker.addCategory(Intent.CATEGORY_OPENABLE);
-                              picker.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json","text/plain","application/octet-stream"});
+                              if (wantsImage) {
+                                  picker.setType("image/*");
+                              } else {
+                                  picker.setType("*/*");
+                                  picker.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json","text/plain","application/octet-stream"});
+                              }
                               startActivityForResult(picker, PICK_FILE);
                               return true;
                           } catch (ActivityNotFoundException e) {
@@ -320,7 +313,12 @@ jobs:
                   // Android WebView does not support all blob-file downloads.
                   // Never grant a website a native JavaScript bridge. Use system browser for backups/printing.
                   web.setDownloadListener((url, agent, disposition, mime, length) -> {
-                      Toast.makeText(this, "ব্যাকআপ ডাউনলোডের জন্য ব্রাউজার বাটন ব্যবহার করুন।", Toast.LENGTH_LONG).show();
+                      new android.app.AlertDialog.Builder(this)
+                          .setTitle("ব্যাকআপ ডাউনলোড")
+                          .setMessage("এই ফাইলটি ডাউনলোড করতে সিস্টেম ব্রাউজারে অ্যাকাউন্টে লগইন করে ব্যাকআপ নিন।")
+                          .setNegativeButton("বাতিল", null)
+                          .setPositiveButton("ব্রাউজারে খুলুন", (dialog, which) -> browser(Uri.parse(HOME)))
+                          .show();
                   });
                   web.loadUrl(HOME);
               }
